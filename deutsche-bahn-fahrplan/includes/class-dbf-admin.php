@@ -96,15 +96,16 @@ class DBF_Admin {
 		<div class="wrap">
 			<h1>Deutsche Bahn Fahrplan</h1>
 			<p>
-				Dieses Plugin zeigt Bahnhofstafeln und Direktverbindungen aus der
-				offiziellen <strong>DB Timetables API</strong>. bahn.de selbst darf
-				nicht automatisiert ausgelesen werden.
+				Dieses Plugin zeigt Bahnhofstafeln und Direktverbindungen aus den
+				offiziellen APIs <strong>OpenBoards</strong> und <strong>StaDa</strong>.
+				bahn.de selbst darf nicht automatisiert ausgelesen werden.
 			</p>
 			<p>
 				Lege ein kostenloses Konto im
 				<a href="https://developers.deutschebahn.com/db-api-marketplace/" target="_blank" rel="noopener noreferrer">DB API Marketplace</a>
-				an, erstelle eine App und abonniere das Produkt <em>Timetables</em>.
-				Trage danach Client-ID und API-Key hier ein.
+				an und erstelle eine App. Abonniere mit derselben App die Produkte
+				<em>OpenBoards</em> und <em>StaDa - Station Data</em>.
+				Trage danach Client-ID und API-Key hier ein. Eine zweite App ist nicht nötig.
 			</p>
 			<p>Shortcode für Beiträge und Seiten: <code>[db_fahrplan]</code></p>
 			<form method="post" action="options.php">
@@ -154,8 +155,10 @@ class DBF_Admin {
 				<li><code>[db_abfahrten station="München Hbf" limit="10"]</code> – kompakte Abfahrtstafel</li>
 			</ul>
 			<p>
-				Datenquelle: Deutsche Bahn AG, Timetables API, Lizenz
+				Datenquelle: Deutsche Bahn AG, OpenBoards und StaDa.
+				StaDa steht unter
 				<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+				Das Plugin lädt die StaDa-Bahnhofsliste höchstens einmal täglich und sucht danach lokal.
 			</p>
 		</div>
 		<?php

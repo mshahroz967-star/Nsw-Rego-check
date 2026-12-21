@@ -8,6 +8,8 @@
 define( 'DBF_TESTING', true );
 
 require_once dirname( __DIR__ ) . '/deutsche-bahn-fahrplan/includes/class-dbf-timetable.php';
+require_once dirname( __DIR__ ) . '/deutsche-bahn-fahrplan/includes/class-dbf-stada.php';
+require_once dirname( __DIR__ ) . '/deutsche-bahn-fahrplan/includes/class-dbf-openboards.php';
 require_once dirname( __DIR__ ) . '/deutsche-bahn-fahrplan/includes/class-dbf-demo.php';
 
 $failures = 0;
@@ -69,6 +71,40 @@ dbf_assert( '1:39' === $connections[0]['duration'], 'connection duration uses de
 dbf_assert( true === DBF_Timetable::path_includes_station( 'Berlin-Spandau|Hamburg Hbf|Hamburg-Altona', 'Hamburg Hbf' ), 'path includes destination' );
 dbf_assert( '111-2612211400' === DBF_Timetable::trip_key( '111-2612211400-4' ), 'trip key parse' );
 dbf_assert( '-55-2612211400' === DBF_Timetable::trip_key( '-55-2612211400-2' ), 'negative trip key parse' );
+dbf_assert( 'journey-ice-703' === DBF_Timetable::trip_key( 'journey-ice-703' ), 'openboards journey id is a trip key' );
+
+$stada = DBF_StaDa::parse_stations( file_get_contents( __DIR__ . '/fixtures/stada-stations.json' ) );
+dbf_assert( 3 === count( $stada ), 'stada station count' );
+dbf_assert( '8011160' === $stada[0]['eva'], 'stada prefers main eva' );
+dbf_assert( 'BLS' === $stada[0]['ds100'], 'stada prefers main ril' );
+
+$berlin_hbf = DBF_StaDa::search( $stada, 'Berlin Hbf', 8 );
+dbf_assert( ! empty( $berlin_hbf ) && '8011160' === $berlin_hbf[0]['eva'], 'stada search matches Hbf alias' );
+$berlin_full = DBF_StaDa::search( $stada, 'Berlin Hauptbahnhof', 8 );
+dbf_assert( ! empty( $berlin_full ) && 'Berlin Hauptbahnhof' === $berlin_full[0]['name'], 'stada search matches official name' );
+$by_eva = DBF_StaDa::search( $stada, '8002549', 8 );
+dbf_assert( ! empty( $by_eva ) && 'Hamburg Hbf' === $by_eva[0]['name'], 'stada search matches eva' );
+
+$ob_departures = DBF_OpenBoards::parse_board( file_get_contents( __DIR__ . '/fixtures/openboards-departures-berlin.json' ), 'departures' );
+$ob_arrivals   = DBF_OpenBoards::parse_board( file_get_contents( __DIR__ . '/fixtures/openboards-arrivals-hamburg.json' ), 'arrivals' );
+dbf_assert( 3 === count( $ob_departures ), 'openboards departure count' );
+
+$ob_from  = DBF_Timetable::parse_iso_time( '2026-12-21T14:00:00+01:00' );
+$ob_until = DBF_Timetable::parse_iso_time( '2026-12-21T18:00:00+01:00' );
+$ob_board = DBF_Timetable::board_rows( $ob_departures, 'departures', $ob_from, $ob_until, 10 );
+dbf_assert( 2 === count( $ob_board ), 'openboards hides no-passenger-change stop' );
+dbf_assert( 'ICE 703' === $ob_board[0]['train'], 'openboards board sorted by time' );
+dbf_assert( 7 === $ob_board[0]['delay'], 'openboards delay calculated in minutes' );
+dbf_assert( true === $ob_board[0]['platform_changed'], 'openboards platform change flagged' );
+dbf_assert( 'Hamburg-Altona' === $ob_board[0]['destination'], 'openboards departure destination' );
+dbf_assert( 'Hamburg Hbf' === $ob_board[0]['via'], 'openboards via stop' );
+dbf_assert( true === $ob_board[1]['cancelled'], 'openboards cancellation flagged' );
+dbf_assert( 'RE 3' === $ob_board[1]['train'], 'openboards uses line name when present' );
+
+$ob_connections = DBF_Timetable::connection_rows( $ob_departures, $ob_arrivals, 'Hamburg Hbf', $ob_from, $ob_until, 10 );
+dbf_assert( 1 === count( $ob_connections ), 'openboards direct connection matched by journey id' );
+dbf_assert( '16:20' === $ob_connections[0]['arrival'], 'openboards connection arrival time' );
+dbf_assert( '1:32' === $ob_connections[0]['duration'], 'openboards connection duration uses delayed departure' );
 
 $demo_stations = DBF_Demo::search_stations( 'Berlin' );
 dbf_assert( ! empty( $demo_stations ) && 'Berlin Hbf' === $demo_stations[0]['name'], 'demo station search' );

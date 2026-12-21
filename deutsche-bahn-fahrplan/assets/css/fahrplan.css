@@ -61,6 +61,7 @@
 
 .dbf-tabs {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 0.4rem;
 	padding: 0.9rem 1.2rem 0;
 	background: var(--dbf-bg);
@@ -325,6 +326,16 @@
 }
 
 @media (max-width: 720px) {
+	.dbf-tabs {
+		flex-wrap: nowrap;
+	}
+
+	.dbf-tab {
+		flex: 1 1 0;
+		padding: 0.45rem 0.3rem;
+		text-align: center;
+	}
+
 	.dbf-widget__header,
 	.dbf-results__head {
 		flex-direction: column;

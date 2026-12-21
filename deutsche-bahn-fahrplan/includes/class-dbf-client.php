@@ -1,6 +1,6 @@
 <?php
 /**
- * HTTP client for the official Deutsche Bahn Timetables API.
+ * HTTP client for the official Deutsche Bahn OpenBoards and StaDa APIs.
  *
  * @package Deutsche_Bahn_Fahrplan
  */
@@ -10,11 +10,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Timetables API client.
+ * OpenBoards and StaDa API client.
  */
 class DBF_Client {
 
-	const BASE_URL = 'https://apis.deutschebahn.com/db-api-marketplace/apis/timetables/v1';
+	const OPENBOARDS_URL = 'https://apis.deutschebahn.com/db-api-marketplace/apis/open-boards/v1';
+	const STADA_URL      = 'https://apis.deutschebahn.com/db-api-marketplace/apis/station-data/v2';
+	const STADA_CACHE    = 'dbf_stada_cache';
 
 	/**
 	 * Plugin options.
@@ -42,7 +44,7 @@ class DBF_Client {
 	}
 
 	/**
-	 * Search stations by name, EVA number, or DS100 code.
+	 * Search stations by name, EVA number, StaDa id, or DS100 code.
 	 *
 	 * @param string $query Search text.
 	 * @return array<int, array<string,string>>
@@ -54,19 +56,7 @@ class DBF_Client {
 			return array();
 		}
 
-		$cache_key = 'dbf_st_' . md5( strtolower( $query ) );
-		$cached    = get_transient( $cache_key );
-		if ( is_array( $cached ) ) {
-			return $cached;
-		}
-
-		$stations = $this->request_stations( $query );
-		if ( ! $stations && DBF_Timetable::fold_umlauts( $query ) !== $query ) {
-			$stations = $this->request_stations( DBF_Timetable::fold_umlauts( $query ) );
-		}
-
-		set_transient( $cache_key, $stations, DAY_IN_SECONDS );
-		return $stations;
+		return DBF_StaDa::search( $this->station_catalog(), $query, 8 );
 	}
 
 	/**
@@ -94,110 +84,236 @@ class DBF_Client {
 	}
 
 	/**
-	 * Load planned timetable slices for a station and time window.
+	 * Load a departure or arrival board for one station window.
 	 *
 	 * @param string            $eva   EVA number.
+	 * @param string            $mode  departures|arrivals.
 	 * @param DateTimeImmutable $from  Window start.
 	 * @param DateTimeImmutable $until Window end.
-	 * @return array<int, array<string,mixed>>
+	 * @return array<string, array<string,mixed>>
 	 * @throws RuntimeException When a request fails.
 	 */
-	public function fetch_plans( $eva, DateTimeImmutable $from, DateTimeImmutable $until ) {
-		$plans  = array();
-		$cursor = $from->setTime( (int) $from->format( 'H' ), 0 );
-		$end    = $until->setTime( (int) $until->format( 'H' ), 0 );
+	public function fetch_board( $eva, $mode, DateTimeImmutable $from, DateTimeImmutable $until ) {
+		$mode  = ( 'arrivals' === $mode ) ? 'arrivals' : 'departures';
+		$until = $this->clamp_window( $from, $until );
+		$path  = ( 'arrivals' === $mode ) ? '/arrivals' : '/departures';
 
-		while ( $cursor <= $end ) {
-			$date = $cursor->format( 'ymd' );
-			$hour = $cursor->format( 'H' );
-			$path = sprintf( '/plan/%s/%s/%s', rawurlencode( $eva ), rawurlencode( $date ), rawurlencode( $hour ) );
-			$xml  = $this->request( $path, 6 * HOUR_IN_SECONDS, 'dbf_pl_' . md5( $path ) );
-			$plans[] = DBF_Timetable::parse_timetable( $xml );
-			$cursor  = $cursor->modify( '+1 hour' );
+		$body = array(
+			'stopPlaceOrStation'         => array(
+				'evaNumbers'          => array( (string) $eva ),
+				'boardConfigurations' => array( 'NONE' ),
+			),
+			'timeWindow'                 => array(
+				'timeStart' => $this->format_api_time( $from ),
+				'timeEnd'   => $this->format_api_time( $until ),
+			),
+			'maxEntriesPerTransportType' => 50,
+			'maxViaStops'                => 12,
+			'languages'                  => array( 'deu' ),
+		);
+
+		$cache_key = 'dbf_ob_' . md5( $path . '|' . $eva . '|' . $body['timeWindow']['timeStart'] . '|' . $body['timeWindow']['timeEnd'] );
+		$json      = $this->request_json( self::OPENBOARDS_URL . $path, 'POST', $body, 45, $cache_key, 'OpenBoards' );
+
+		return DBF_OpenBoards::parse_board( $json, $mode );
+	}
+
+	/**
+	 * Load the StaDa station catalog, refreshing it at most once a day.
+	 *
+	 * @return array<int, array<string,string>>
+	 * @throws RuntimeException When the catalog cannot be loaded.
+	 */
+	private function station_catalog() {
+		$cached = get_option( self::STADA_CACHE, array() );
+		if ( $this->catalog_is_fresh( $cached ) ) {
+			return $cached['stations'];
 		}
 
-		return $plans;
+		try {
+			$stations = $this->download_station_catalog();
+			update_option(
+				self::STADA_CACHE,
+				array(
+					'fetched_at' => time(),
+					'stations'   => $stations,
+				),
+				false
+			);
+			return $stations;
+		} catch ( RuntimeException $exception ) {
+			if ( is_array( $cached ) && ! empty( $cached['stations'] ) && is_array( $cached['stations'] ) ) {
+				return $cached['stations'];
+			}
+			throw $exception;
+		}
 	}
 
 	/**
-	 * Load all currently known changes for a station.
+	 * Whether a stored StaDa catalog is still within the daily refresh window.
 	 *
-	 * @param string $eva EVA number.
-	 * @return array<string,mixed>
+	 * @param mixed $cached Stored option.
+	 * @return bool
+	 */
+	private function catalog_is_fresh( $cached ) {
+		if ( ! is_array( $cached ) || empty( $cached['stations'] ) || ! is_array( $cached['stations'] ) ) {
+			return false;
+		}
+		$fetched_at = isset( $cached['fetched_at'] ) ? (int) $cached['fetched_at'] : 0;
+		return $fetched_at > 0 && ( time() - $fetched_at ) < DAY_IN_SECONDS;
+	}
+
+	/**
+	 * Download the full StaDa station list.
+	 *
+	 * @return array<int, array<string,string>>
 	 * @throws RuntimeException When a request fails.
 	 */
-	public function fetch_changes( $eva ) {
-		$path = '/fchg/' . rawurlencode( $eva );
-		$xml  = $this->request( $path, 30, 'dbf_ch_' . md5( $path ) );
-		return DBF_Timetable::parse_timetable( $xml );
+	private function download_station_catalog() {
+		$stations = array();
+		$offset   = 0;
+		$limit    = 10000;
+		$total    = 0;
+
+		do {
+			$url  = self::STADA_URL . '/stations?offset=' . $offset . '&limit=' . $limit;
+			$json = $this->request_json( $url, 'GET', null, 0, '', 'StaDa' );
+			$page = DBF_StaDa::parse_stations( $json );
+			$data = DBF_StaDa::decode( $json );
+			$total = DBF_StaDa::total( $data );
+			$stations = array_merge( $stations, $page );
+			$offset  += $limit;
+		} while ( $page && $total > $offset && $offset < 30000 );
+
+		if ( ! $stations ) {
+			throw new RuntimeException( 'Die StaDa API hat keine Bahnhöfe geliefert.' );
+		}
+
+		return $stations;
 	}
 
 	/**
-	 * Perform a station search request.
+	 * Keep OpenBoards windows within the allowed eight hours.
 	 *
-	 * @param string $query Search text.
-	 * @return array<int, array<string,string>>
-	 * @throws RuntimeException When the API request fails.
+	 * @param DateTimeImmutable $from  Start.
+	 * @param DateTimeImmutable $until End.
+	 * @return DateTimeImmutable
 	 */
-	private function request_stations( $query ) {
-		$path = '/station/' . rawurlencode( $query );
-		$xml  = $this->request( $path, DAY_IN_SECONDS, 'dbf_sx_' . md5( $path ) );
-		return DBF_Timetable::parse_stations( $xml );
+	private function clamp_window( DateTimeImmutable $from, DateTimeImmutable $until ) {
+		if ( $until <= $from ) {
+			return $from->modify( '+30 minutes' );
+		}
+		$max = $from->modify( '+8 hours' );
+		return ( $until > $max ) ? $max : $until;
 	}
 
 	/**
-	 * GET an API resource, with transient caching.
+	 * Format a timestamp for OpenBoards.
 	 *
-	 * @param string $path       Path beginning with /.
-	 * @param int    $ttl        Cache lifetime in seconds.
-	 * @param string $cache_key  Transient key.
-	 * @return string XML body.
+	 * @param DateTimeImmutable $time Time.
+	 * @return string
+	 */
+	private function format_api_time( DateTimeImmutable $time ) {
+		return $time->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d\TH:i:s\Z' );
+	}
+
+	/**
+	 * Call a DB Marketplace JSON API, with optional transient caching.
+	 *
+	 * @param string                   $url       Absolute URL.
+	 * @param string                   $method    GET|POST.
+	 * @param array<string,mixed>|null $body      JSON body for POST.
+	 * @param int                      $ttl       Cache lifetime in seconds.
+	 * @param string                   $cache_key Transient key.
+	 * @param string                   $api_name  API label for errors.
+	 * @return string JSON body.
 	 * @throws RuntimeException When the API request fails.
 	 */
-	private function request( $path, $ttl, $cache_key ) {
-		$cached = get_transient( $cache_key );
-		if ( is_string( $cached ) && '' !== $cached ) {
-			return $cached;
+	private function request_json( $url, $method, $body, $ttl, $cache_key, $api_name ) {
+		if ( $ttl > 0 && '' !== $cache_key ) {
+			$cached = get_transient( $cache_key );
+			if ( is_string( $cached ) && '' !== $cached ) {
+				return $cached;
+			}
 		}
 
 		if ( ! $this->has_credentials() ) {
-			throw new RuntimeException( 'Bitte Client-ID und API-Key der DB Timetables API in den Plugin-Einstellungen hinterlegen.' );
+			throw new RuntimeException( 'Bitte Client-ID und API-Key der DB OpenBoards- und StaDa-APIs in den Plugin-Einstellungen hinterlegen.' );
 		}
 
-		$response = wp_remote_get(
-			self::BASE_URL . $path,
-			array(
-				'timeout' => 15,
-				'headers' => array(
-					'Accept'       => 'application/xml',
-					'DB-Client-Id' => $this->client_id(),
-					'DB-Api-Key'   => $this->api_key(),
-					'User-Agent'   => 'DeutscheBahnFahrplanWP/1.0; ' . home_url( '/' ),
-				),
-			)
+		$args = array(
+			'timeout' => 20,
+			'headers' => array(
+				'Accept'       => 'application/json',
+				'DB-Client-Id' => $this->client_id(),
+				'DB-Api-Key'   => $this->api_key(),
+				'User-Agent'   => 'DeutscheBahnFahrplanWP/1.1; ' . home_url( '/' ),
+			),
 		);
 
-		if ( is_wp_error( $response ) ) {
-			throw new RuntimeException( 'Die Timetables API ist gerade nicht erreichbar.' );
+		if ( 'POST' === $method ) {
+			$args['headers']['Content-Type'] = 'application/json';
+			$args['body']                    = wp_json_encode( $body );
+			$response                        = wp_remote_post( $url, $args );
+		} else {
+			$response = wp_remote_get( $url, $args );
 		}
 
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		$body = (string) wp_remote_retrieve_body( $response );
+		if ( is_wp_error( $response ) ) {
+			throw new RuntimeException( sprintf( 'Die %s API ist gerade nicht erreichbar.', $api_name ) );
+		}
+
+		$code     = (int) wp_remote_retrieve_response_code( $response );
+		$payload  = (string) wp_remote_retrieve_body( $response );
+		$detail   = $this->error_detail( $payload );
 
 		if ( 401 === $code || 403 === $code ) {
-			throw new RuntimeException( 'Die DB API hat die Zugangsdaten abgelehnt. Bitte Client-ID, API-Key und das Timetables-Abo prüfen.' );
+			throw new RuntimeException( sprintf( 'Die DB API hat die Zugangsdaten abgelehnt. Bitte Client-ID, API-Key und die Abos für OpenBoards und StaDa prüfen.%s', $detail ) );
 		}
 
 		if ( 404 === $code ) {
-			throw new RuntimeException( 'Für diese Anfrage wurden keine Fahrplandaten gefunden.' );
+			throw new RuntimeException( 'Für diese Anfrage wurden keine Fahrplandaten gefunden.' . $detail );
 		}
 
-		if ( $code < 200 || $code >= 300 || '' === trim( $body ) ) {
-			throw new RuntimeException( 'Die Timetables API hat einen Fehler zurückgegeben (HTTP ' . $code . ').' );
+		if ( 429 === $code ) {
+			throw new RuntimeException( sprintf( 'Die %s API hat das Anfragelimit erreicht. Bitte später erneut versuchen.', $api_name ) );
 		}
 
-		set_transient( $cache_key, $body, $ttl );
-		return $body;
+		if ( $code < 200 || $code >= 300 || '' === trim( $payload ) ) {
+			throw new RuntimeException( sprintf( 'Die %s API hat einen Fehler zurückgegeben (HTTP %d).%s', $api_name, $code, $detail ) );
+		}
+
+		if ( $ttl > 0 && '' !== $cache_key ) {
+			set_transient( $cache_key, $payload, $ttl );
+		}
+
+		return $payload;
+	}
+
+	/**
+	 * Extract a short error detail from a Marketplace or OpenBoards error body.
+	 *
+	 * @param string $payload Response body.
+	 * @return string
+	 */
+	private function error_detail( $payload ) {
+		$data = json_decode( (string) $payload, true );
+		if ( ! is_array( $data ) ) {
+			return '';
+		}
+
+		$parts = array();
+		foreach ( array( 'title', 'detail', 'moreInformation', 'httpMessage' ) as $key ) {
+			if ( ! empty( $data[ $key ] ) && is_string( $data[ $key ] ) ) {
+				$parts[] = $data[ $key ];
+			}
+		}
+
+		if ( ! $parts ) {
+			return '';
+		}
+
+		return ' (' . implode( ': ', array_unique( $parts ) ) . ')';
 	}
 
 	/**

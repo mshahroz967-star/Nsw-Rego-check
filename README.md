@@ -2,7 +2,7 @@
 
 WordPress-Plugin für eine Fahrplan-Website. Es zeigt Abfahrten, Ankünfte und Direktverbindungen in Beiträgen und Seiten.
 
-bahn.de verbietet automatisiertes Auslesen der Website. Das Plugin nutzt deshalb die offizielle **DB Timetables API** (Bahnhofstafeln, Echtzeitänderungen, Creative Commons BY 4.0). Umsteigeverbindungen und Tickets verlinken auf [bahn.de](https://www.bahn.de/).
+bahn.de verbietet automatisiertes Auslesen der Website. Das Plugin nutzt deshalb die offiziellen Marketplace-APIs **OpenBoards** (Bahnhofstafeln mit Soll- und Echtzeit) und **StaDa** (Bahnhofssuche). Umsteigeverbindungen und Tickets verlinken auf [bahn.de](https://www.bahn.de/).
 
 ## Installation
 
@@ -21,10 +21,12 @@ Ohne API-Schlüssel läuft das Widget mit Demo-Daten, damit Layout und Suche sof
 
 1. Konto im [DB API Marketplace](https://developers.deutschebahn.com/db-api-marketplace/) anlegen.
 2. Eine App erstellen. Client-ID und API-Key notieren.
-3. Das Produkt **Timetables** im Free-Plan abonnieren.
+3. Mit derselben App **OpenBoards** und **StaDa - Station Data** abonnieren.
 4. Client-ID und API-Key unter **Einstellungen → DB Fahrplan** speichern.
 
-Die Timetables API liefert Soll-Fahrplan und bekannte Änderungen je Bahnhof. Das Free-Kontingent liegt bei 60 Aufrufen pro Minute. Das Plugin cached Stationssuchen, Stunden-Scheiben und Änderungsmeldungen.
+Eine App reicht für beide Produkte. Die Zugangsdaten gehören nur in die WordPress-Einstellungen, nicht in Chat oder Beiträge.
+
+OpenBoards liefert Abfahrts- und Ankunftstafeln per `POST /departures` und `POST /arrivals`. StaDa liefert die Bahnhofsliste inklusive EVA-Nummern. Weil StaDa nur selten aufgerufen werden darf, speichert das Plugin den Katalog einen Tag und sucht lokal. Bahnhofstafeln werden kurz zwischengespeichert.
 
 ## Shortcodes
 
@@ -53,4 +55,6 @@ php tests/run.php
 
 Plugin-Code: GPL-2.0-or-later.
 
-Fahrplandaten der Live-API: Deutsche Bahn AG, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+StaDa-Daten: Deutsche Bahn AG, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+OpenBoards-Tafeln: Deutsche Bahn AG, Nutzung gemäß den Bedingungen im DB API Marketplace.

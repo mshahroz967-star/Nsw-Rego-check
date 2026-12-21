@@ -1,0 +1,35 @@
+{
+  "stopPlaces": [
+    {
+      "evaNumber": "8002549",
+      "localizedNames": [{ "language": "deu", "name": "Hamburg Hbf" }]
+    },
+    {
+      "evaNumber": "8011160",
+      "localizedNames": [{ "language": "deu", "name": "Berlin Hbf" }]
+    }
+  ],
+  "meta": {
+    "consideredStopPlaces": ["8002549"]
+  },
+  "arrivals": [
+    {
+      "arrivalId": "1",
+      "evaNumber": "8002549",
+      "journeyId": "journey-ice-703",
+      "timeSchedule": "2026-12-21T16:20:00+01:00",
+      "time": "2026-12-21T16:20:00+01:00",
+      "timeType": "SCHEDULE",
+      "platformSchedule": { "name": "8" },
+      "journeyInfo": {
+        "origin": { "evaNumber": "8011160" },
+        "destination": { "evaNumber": "8002549" }
+      },
+      "transport": {
+        "type": "HIGH_SPEED_TRAIN",
+        "category": "ICE",
+        "journeyNumber": 703
+      }
+    }
+  ]
+}

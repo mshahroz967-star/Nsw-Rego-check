@@ -88,7 +88,7 @@ class DBF_Service {
 		if ( $this->uses_demo() ) {
 			$items = DBF_Demo::board( $station, $mode, $when, $limit );
 		} else {
-			$stops = $this->load_stops( $station['eva'], $when, $until );
+			$stops = $this->client->fetch_board( $station['eva'], $mode, $when, $until );
 			$items = DBF_Timetable::board_rows( $stops, $mode, $when, $until, $limit );
 		}
 
@@ -128,9 +128,9 @@ class DBF_Service {
 		if ( $this->uses_demo() ) {
 			$items = DBF_Demo::connections( $from, $to, $when, $limit );
 		} else {
-			$origin_stops = $this->load_stops( $from['eva'], $when, $until );
+			$origin_stops = $this->client->fetch_board( $from['eva'], 'departures', $when, $until );
 			$dest_until   = $until->modify( '+6 hours' );
-			$dest_stops   = $this->load_stops( $to['eva'], $when, $dest_until );
+			$dest_stops   = $this->client->fetch_board( $to['eva'], 'arrivals', $when, $dest_until );
 			$items        = DBF_Timetable::connection_rows( $origin_stops, $dest_stops, $to['name'], $when, $until, $limit );
 		}
 
@@ -163,28 +163,6 @@ class DBF_Service {
 		return $this->uses_demo()
 			? DBF_Demo::resolve_station( $query )
 			: $this->client->resolve_station( $query );
-	}
-
-	/**
-	 * Load merged stops for a station window.
-	 *
-	 * @param string            $eva   EVA number.
-	 * @param DateTimeImmutable $from  Start.
-	 * @param DateTimeImmutable $until End.
-	 * @return array<string, array<string,mixed>>
-	 * @throws RuntimeException When the API fails.
-	 */
-	private function load_stops( $eva, DateTimeImmutable $from, DateTimeImmutable $until ) {
-		$plans   = $this->client->fetch_plans( $eva, $from, $until );
-		$changes = null;
-
-		try {
-			$changes = $this->client->fetch_changes( $eva );
-		} catch ( RuntimeException $exception ) {
-			$changes = null;
-		}
-
-		return DBF_Timetable::merge_stops( $plans, $changes );
 	}
 
 	/**
@@ -270,8 +248,8 @@ class DBF_Service {
 	 */
 	private function source_label() {
 		if ( $this->uses_demo() ) {
-			return 'Demo-Daten. Für Live-Zeiten bitte die DB Timetables API hinterlegen.';
+			return 'Demo-Daten. Für Live-Zeiten bitte OpenBoards und StaDa in den Plugin-Einstellungen hinterlegen.';
 		}
-		return 'Quelle: Deutsche Bahn AG, Timetables API (CC BY 4.0)';
+		return 'Quelle: Deutsche Bahn AG, OpenBoards und StaDa';
 	}
 }

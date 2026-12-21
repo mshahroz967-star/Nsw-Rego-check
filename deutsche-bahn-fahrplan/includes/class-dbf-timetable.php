@@ -1,6 +1,6 @@
 <?php
 /**
- * Parse and merge Deutsche Bahn Timetables (IRIS) XML.
+ * Shared timetable helpers, including the legacy IRIS XML parser used by tests.
  *
  * @package Deutsche_Bahn_Fahrplan
  */
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'DBF_TESTING' ) ) {
 class DBF_Timetable {
 
 	/**
-	 * Station timezone used by the Timetables API.
+	 * Station timezone used by Deutsche Bahn boards.
 	 *
 	 * @return DateTimeZone
 	 */
@@ -235,11 +235,11 @@ class DBF_Timetable {
 			if ( empty( $stop['ar'] ) || ! is_array( $stop['ar'] ) || ! empty( $stop['ar']['hidden'] ) ) {
 				continue;
 			}
-			$key = self::trip_key( $stop['id'] );
+			$key = self::trip_key( isset( $stop['id'] ) ? $stop['id'] : '' );
 			if ( '' === $key ) {
 				continue;
 			}
-			$arrivals_by_trip[ $key ] = $stop;
+			$arrivals_by_trip[ $key ][] = $stop;
 		}
 
 		$rows = array();
@@ -255,8 +255,10 @@ class DBF_Timetable {
 				continue;
 			}
 
-			$key          = self::trip_key( $stop['id'] );
-			$arrival_stop = ( '' !== $key && isset( $arrivals_by_trip[ $key ] ) ) ? $arrivals_by_trip[ $key ] : null;
+			$key          = self::trip_key( isset( $stop['id'] ) ? $stop['id'] : '' );
+			$arrival_stop = ( '' !== $key && isset( $arrivals_by_trip[ $key ] ) )
+				? self::matching_arrival( $arrivals_by_trip[ $key ], $dep_time )
+				: null;
 			$path         = self::effective_path( $departure );
 
 			if ( ! $arrival_stop && ! self::path_includes_station( $path, $dest_name ) ) {
@@ -348,16 +350,41 @@ class DBF_Timetable {
 	}
 
 	/**
+	 * Parse an ISO-8601 timestamp and convert it to Europe/Berlin.
+	 *
+	 * @param string $value Raw timestamp.
+	 * @return DateTimeImmutable|null
+	 */
+	public static function parse_iso_time( $value ) {
+		$value = trim( (string) $value );
+		if ( '' === $value ) {
+			return null;
+		}
+
+		try {
+			$parsed = new DateTimeImmutable( $value );
+		} catch ( Exception $exception ) {
+			return null;
+		}
+
+		return $parsed->setTimezone( self::timezone() );
+	}
+
+	/**
 	 * Extract a trip identity from a stop id.
+	 *
+	 * IRIS stop ids look like "{trip}-{yyMMddHHmm}-{index}". OpenBoards uses the
+	 * journey id itself, which is returned unchanged.
 	 *
 	 * @param string $stop_id Stop id.
 	 * @return string
 	 */
 	public static function trip_key( $stop_id ) {
-		if ( preg_match( '/^(.*)-(\d{10})-(\d+)$/', (string) $stop_id, $matches ) ) {
+		$stop_id = trim( (string) $stop_id );
+		if ( preg_match( '/^(.*)-(\d{10})-(\d+)$/', $stop_id, $matches ) ) {
 			return $matches[1] . '-' . $matches[2];
 		}
-		return '';
+		return $stop_id;
 	}
 
 	/**
@@ -536,6 +563,34 @@ class DBF_Timetable {
 		}
 
 		return $messages;
+	}
+
+	/**
+	 * Pick the first arrival of a trip that is not earlier than the departure.
+	 *
+	 * @param array<int, array<string,mixed>> $candidates Arrival stops.
+	 * @param DateTimeImmutable               $dep_time   Departure time.
+	 * @return array<string,mixed>|null
+	 */
+	private static function matching_arrival( array $candidates, DateTimeImmutable $dep_time ) {
+		$best      = null;
+		$best_time = null;
+
+		foreach ( $candidates as $candidate ) {
+			if ( empty( $candidate['ar'] ) || ! is_array( $candidate['ar'] ) ) {
+				continue;
+			}
+			$arr_time = self::effective_time( $candidate['ar'] );
+			if ( ! $arr_time instanceof DateTimeImmutable || $arr_time < $dep_time ) {
+				continue;
+			}
+			if ( null === $best_time || $arr_time < $best_time ) {
+				$best      = $candidate;
+				$best_time = $arr_time;
+			}
+		}
+
+		return $best;
 	}
 
 	/**

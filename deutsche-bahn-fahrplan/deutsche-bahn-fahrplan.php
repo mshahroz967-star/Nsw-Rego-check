@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Deutsche Bahn Fahrplan
  * Description: Embed Deutsche Bahn station boards and direct connections in WordPress posts and pages.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -18,9 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'DBF_PLUGIN_FILE', __FILE__ );
 define( 'DBF_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DBF_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'DBF_PLUGIN_VERSION', '1.0.0' );
+define( 'DBF_PLUGIN_VERSION', '1.1.0' );
 
 require_once DBF_PLUGIN_DIR . 'includes/class-dbf-timetable.php';
+require_once DBF_PLUGIN_DIR . 'includes/class-dbf-stada.php';
+require_once DBF_PLUGIN_DIR . 'includes/class-dbf-openboards.php';
 require_once DBF_PLUGIN_DIR . 'includes/class-dbf-demo.php';
 require_once DBF_PLUGIN_DIR . 'includes/class-dbf-client.php';
 require_once DBF_PLUGIN_DIR . 'includes/class-dbf-service.php';
