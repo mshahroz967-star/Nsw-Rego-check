@@ -1,0 +1,39 @@
+{
+  "offset": 0,
+  "limit": 10000,
+  "total": 3,
+  "result": [
+    {
+      "number": 1071,
+      "name": "Berlin Hauptbahnhof",
+      "evaNumbers": [
+        { "number": 8098160, "isMain": false },
+        { "number": 8011160, "isMain": true }
+      ],
+      "ril100Identifiers": [
+        { "rilIdentifier": "BL", "isMain": false },
+        { "rilIdentifier": "BLS", "isMain": true }
+      ]
+    },
+    {
+      "number": 2514,
+      "name": "Hamburg Hbf",
+      "evaNumbers": [
+        { "number": 8002549, "isMain": true }
+      ],
+      "ril100Identifiers": [
+        { "rilIdentifier": "AH", "isMain": true }
+      ]
+    },
+    {
+      "number": 1866,
+      "name": "Frankfurt(Main)Hbf",
+      "evaNumbers": [
+        { "number": 8000105, "isMain": true }
+      ],
+      "ril100Identifiers": [
+        { "rilIdentifier": "FF", "isMain": true }
+      ]
+    }
+  ]
+}

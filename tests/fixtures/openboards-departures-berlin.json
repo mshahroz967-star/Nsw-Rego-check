@@ -1,0 +1,92 @@
+{
+  "stopPlaces": [
+    {
+      "evaNumber": "8011160",
+      "localizedNames": [{ "language": "deu", "name": "Berlin Hbf" }]
+    },
+    {
+      "evaNumber": "8002549",
+      "localizedNames": [{ "language": "deu", "name": "Hamburg Hbf" }]
+    },
+    {
+      "evaNumber": "8002553",
+      "localizedNames": [{ "language": "deu", "name": "Hamburg-Altona" }]
+    },
+    {
+      "evaNumber": "8010159",
+      "localizedNames": [{ "language": "deu", "name": "Halle (Saale) Hbf" }]
+    }
+  ],
+  "messages": {
+    "notes": [
+      {
+        "messageID": 11,
+        "descriptions": [{ "language": "deu", "text": "Verspätung wegen einer Weichenstörung" }]
+      }
+    ]
+  },
+  "meta": {
+    "consideredStopPlaces": ["8011160"]
+  },
+  "departures": [
+    {
+      "departureId": "1",
+      "evaNumber": "8011160",
+      "journeyId": "journey-ice-703",
+      "timeSchedule": "2026-12-21T14:41:00+01:00",
+      "time": "2026-12-21T14:48:00+01:00",
+      "timeType": "PREVIEW",
+      "platformSchedule": { "name": "12" },
+      "platform": { "name": "13" },
+      "messages": [11],
+      "journeyInfo": {
+        "origin": { "evaNumber": "8011160" },
+        "destination": { "evaNumber": "8002553" }
+      },
+      "transport": {
+        "type": "HIGH_SPEED_TRAIN",
+        "category": "ICE",
+        "journeyNumber": 703,
+        "via": [{ "evaNumber": "8002549", "displayPriority": 1 }]
+      }
+    },
+    {
+      "departureId": "2",
+      "evaNumber": "8011160",
+      "journeyId": "journey-re-1",
+      "timeSchedule": "2026-12-21T15:04:00+01:00",
+      "time": "2026-12-21T15:04:00+01:00",
+      "timeType": "SCHEDULE",
+      "cancelled": true,
+      "platformSchedule": { "name": "4" },
+      "journeyInfo": {
+        "destination": { "evaNumber": "8010159" },
+        "journeyCancelled": true
+      },
+      "transport": {
+        "type": "REGIONAL_TRAIN",
+        "category": "RE",
+        "journeyNumber": 1,
+        "line": { "name": "3" }
+      }
+    },
+    {
+      "departureId": "3",
+      "evaNumber": "8011160",
+      "journeyId": "journey-ice-1001",
+      "timeSchedule": "2026-12-21T15:20:00+01:00",
+      "time": "2026-12-21T15:20:00+01:00",
+      "timeType": "SCHEDULE",
+      "noPassengerChange": true,
+      "platformSchedule": { "name": "11" },
+      "journeyInfo": {
+        "destination": { "evaNumber": "8002549" }
+      },
+      "transport": {
+        "type": "HIGH_SPEED_TRAIN",
+        "category": "ICE",
+        "journeyNumber": 1001
+      }
+    }
+  ]
+}
