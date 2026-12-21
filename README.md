@@ -39,6 +39,23 @@ OpenBoards liefert Abfahrts- und Ankunftstafeln per `POST /departures` und `POST
 
 WordPress führt PHP in Beiträgen nicht aus. Der Shortcode ist der vorgesehene Weg, das Widget einzubetten.
 
+## PHP-Snippet für Insert PHP Code Snippet
+
+Wenn das Fahrplan-Plugin nicht verwendet werden soll, kann dieselbe Anzeige als PHP-Snippet laufen.
+
+1. Plugin **Insert PHP Code Snippet** installieren und aktivieren.
+2. **XYZ PHP Code → Add New PHP Code Snippet** öffnen.
+3. Tracking name: `db-fahrplan`
+4. Den Inhalt von `snippets/db-fahrplan-snippet.php` einfügen. Keine öffnenden oder schließenden PHP-Tags ergänzen.
+5. Für Live-Zeiten Client-ID und API-Key oben im Snippet eintragen. Leer lassen zeigt Demo-Daten.
+6. Snippet speichern und in Beitrag oder Seite einfügen:
+
+```text
+[xyz-ips snippet="db-fahrplan"]
+```
+
+Die Zugangsdaten gehören in das Snippet im WordPress-Admin, nicht in den Beitragstext.
+
 ## Was angezeigt wird
 
 - Abfahrts- und Ankunftstafeln mit Sollzeit, Prognose, Gleiswechsel und Ausfällen
@@ -49,6 +66,7 @@ WordPress führt PHP in Beiträgen nicht aus. Der Shortcode ist der vorgesehene 
 
 ```bash
 php tests/run.php
+php tests/snippet.php
 ```
 
 ## Lizenz
