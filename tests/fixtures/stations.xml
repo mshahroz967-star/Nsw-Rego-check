@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<stations>
+  <station p="1|2|3" name="Berlin Hbf" eva="8011160" ds100="BLS"/>
+  <station name="Berlin Südkreuz" eva="8011113" ds100="BSKR"/>
+</stations>

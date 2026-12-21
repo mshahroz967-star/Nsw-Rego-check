@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<timetable station="Berlin Hbf" eva="8011160">
+  <s id="111-2612211400-4">
+    <tl f="F" t="p" o="80" c="ICE" n="703"/>
+    <ar pt="2612211430" pp="12" ppth="München Hbf|Nürnberg Hbf|Halle (Saale) Hbf"/>
+    <dp pt="2612211434" pp="12" ppth="Berlin-Spandau|Hamburg Hbf|Hamburg-Altona"/>
+  </s>
+  <s id="222-2612211400-8">
+    <tl f="N" t="p" o="80" c="RE" n="1"/>
+    <dp pt="2612211450" pp="3" l="RE1" ppth="Berlin Ostbahnhof|Erkner|Frankfurt (Oder)"/>
+  </s>
+  <s id="333-2612211400-2">
+    <tl f="F" t="p" o="80" c="IC" n="2027"/>
+    <dp pt="2612211510" pp="11" ppth="Hannover Hbf|Dortmund Hbf|Köln Hbf"/>
+  </s>
+  <s id="444-2612211400-1">
+    <tl f="S" t="p" o="80" c="S" n="7"/>
+    <dp pt="2612211420" pp="15" l="7" ppth="Friedrichstraße|Potsdam Hbf" hi="1"/>
+  </s>
+</timetable>

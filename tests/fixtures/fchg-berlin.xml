@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<timetable station="Berlin Hbf" eva="8011160">
+  <s id="111-2612211400-4" eva="8011160">
+    <dp ct="2612211441" cp="13">
+      <m id="d1" t="d" c="51" ts="2612211400" cat="Verspätung eines vorausfahrenden Zuges"/>
+    </dp>
+  </s>
+  <s id="222-2612211400-8" eva="8011160">
+    <dp cs="c" clt="2612211410">
+      <m id="c1" t="r" ts="2612211410" cat="Zug fällt aus"/>
+    </dp>
+  </s>
+</timetable>

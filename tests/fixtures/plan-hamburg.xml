@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<timetable station="Hamburg Hbf" eva="8002549">
+  <s id="111-2612211400-9">
+    <tl f="F" t="p" o="80" c="ICE" n="703"/>
+    <ar pt="2612211620" pp="8" ppth="Berlin Hbf|Berlin-Spandau"/>
+    <dp pt="2612211624" pp="8" ppth="Hamburg-Altona"/>
+  </s>
+  <s id="999-2612211400-3">
+    <tl f="F" t="p" o="80" c="ICE" n="882"/>
+    <ar pt="2612211605" pp="6" ppth="Köln Hbf|Hannover Hbf"/>
+  </s>
+</timetable>
